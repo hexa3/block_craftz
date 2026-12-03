@@ -1,57 +1,112 @@
 # block_craftz
 
-A voxel sandbox engine for the browser, built from scratch in TypeScript — deterministic world generation, chunk streaming, greedy meshing, an entity component system, voxel physics, lighting, inventory, and multiplayer foundations running in a single real-time gameplay loop.
+a voxel sandbox engine for the browser, written from scratch in TypeScript: world generation, chunk streaming, greedy meshing, an ECS, voxel physics, lighting, inventory and crafting, all in one game loop
 
-![Status](https://img.shields.io/badge/status-work%20in%20progress-orange)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue?logo=typescript&logoColor=white)
-![three.js](https://img.shields.io/badge/three.js-0.165-black?logo=threedotjs&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+**[writeup](https://sheheryar.xyz/blockcraftz/)** · [engine code](engine/) · [game code](game/) · [all my projects](https://sheheryar.xyz/projects)
 
-<!-- TODO(you): add one in-game screenshot here (npm run dev → capture terrain view), e.g. docs/screenshot.png:
-![Gameplay](docs/screenshot.png)
--->
+<img src="docs/screenshot.png" width="900" alt="In-game view: grassy blocks in the foreground, a tall stone cliff, the player's held tool, a crosshair, the hotbar, and a debug panel reading FPS 60, 78 chunks loaded, meshing 0.01 ms, render 0.63 ms">
+
+*a real frame from `npm run build`, with the debug panel on. 78 chunks loaded, 60 fps, meshing 0.01 ms*
+
+## What is it?
+
+a blocky sandbox, like the genre u already know, but the point is the engine underneath. no game engine, no voxel library, just [three.js](https://threejs.org/) for talking to WebGL and everything else written by hand: the terrain generator, the chunk streaming, the mesher, the physics, the lighting.
+
+its deterministic: the same seed always makes the same world, down to the checksum.
 
 ## Features
 
-- Deterministic procedural world generation with biomes
-- Chunk streaming and greedy-meshed rendering via WebGL (three.js)
-- Entity Component System architecture across 25+ engine modules
-- Voxel physics: collision, gravity, block interaction
-- Lighting propagation and fluid simulation groundwork
-- Inventory, crafting recipes, items, and basic mob AI
-- Networking foundations for future multiplayer
-- Vitest test suite and a built-in benchmark harness
+- procedural world generation with biomes, from a seed
+- chunk streaming and [greedy meshing](https://0fps.net/2012/06/30/meshing-in-a-minecraft-game/), so big flat faces become one quad instead of hundreds
+- an entity component system under 25+ engine modules
+- voxel physics: collision, gravity, mining and placing blocks
+- lighting propagation, and the groundwork for fluids
+- inventory, crafting recipes, items, and basic mob AI (behaviour trees, pathfinding, a planner)
+- networking foundations for multiplayer later
+- a [Vitest](https://vitest.dev/) test suite and a benchmark harness
 
-## Tech stack
+## Controls
 
-TypeScript · three.js/WebGL · Vite · Vitest · ESLint/Prettier
+| input | what it does |
+|---|---|
+| click | lock the mouse and start |
+| mouse | look around |
+| WASD | walk |
+| Space | jump |
+| left click | mine |
+| right click | place |
+| 1 to 9 / scroll | pick a hotbar slot |
 
 ## How it works
 
-The engine (`engine/`) is a layered ECS: a task scheduler drives world generation → chunk meshing → render graph each frame, while physics and lighting run as decoupled systems over shared voxel storage. The game layer (`game/`) defines blocks, biomes, recipes, and entities as data-driven content on top of the engine core. `src/main.ts` boots the loop; `index.html` is the only host page.
+```mermaid
+flowchart LR
+  G["world generation<br/>(seeded)"] --> V["voxel storage<br/>(chunks)"]
+  V --> M["greedy meshing"]
+  M --> R["render graph<br/>(three.js / WebGL)"]
+  V <--> P["physics"]
+  V <--> L["lighting"]
+  T["task scheduler"] -.-> G
+  T -.-> M
+  T -.-> R
+```
 
-## Usage
+the engine ([`engine/`](engine/)) is a layered ECS. a task scheduler drives world generation → chunk meshing → the render graph every frame, and physics and lighting run as separate systems over the same voxel storage. the game ([`game/`](game/)) defines blocks, biomes, recipes and entities as data on top of the engine. [`src/main.ts`](src/main.ts) starts the loop, and `index.html` is the only page.
+
+| folder | whats in it |
+|---|---|
+| [`engine/core`](engine/core/) | the clock, deterministic random, event bus, engine loop |
+| [`engine/generation`](engine/generation/) | terrain and biomes |
+| [`engine/meshing`](engine/meshing/) | greedy meshing |
+| [`engine/physics`](engine/physics/) | collision and gravity |
+| [`engine/lighting`](engine/lighting/), [`engine/fluids`](engine/fluids/) | light propagation, fluid groundwork |
+| [`engine/ai`](engine/ai/) | behaviour trees, pathfinding, planner |
+| [`engine/renderer`](engine/renderer/), [`engine/rendergraph`](engine/rendergraph/) | three.js renderer, camera, texture atlas |
+| [`engine/network`](engine/network/) | multiplayer foundations |
+| [`game/`](game/) | blocks, biomes, items, recipes, entities |
+
+## Running it
+
+needs [Node.js](https://nodejs.org/).
 
 ```bash
 npm install
 npm run dev        # play at http://127.0.0.1:5173
-npm test           # run the engine test suite
-npm run benchmark  # meshing / world-gen performance harness
+npm test           # the test suite
+npm run benchmark  # world gen benchmark
 npm run build      # typecheck + production bundle
 ```
 
-## Status
+what those print right now:
 
-Actively developed solo project — the engine core and gameplay loop work today; multiplayer and fluids are foundational, not finished.
+```text
+$ npm test
+ Test Files  7 passed (7)
+      Tests  7 passed (7)
 
-Part of a robotics & simulation series with [torque](https://github.com/hexa3/torque), [helios](https://github.com/hexa3/helios), and [drag_sim](https://github.com/hexa3/drag_sim).
+$ npm run benchmark
+{
+  "chunks": 81,
+  "elapsedMs": 102.9,
+  "chunksPerSecond": 786.8,
+  "checksum": 3882706142
+}
+```
+
+the checksum is the deterministic part: seed 1337 always gives 3882706142.
+
+## To be implemented
+
+the engine core and the gameplay loop work. multiplayer and fluids are foundations, not finished.
 
 ## License
 
 [MIT](LICENSE)
 
+## Contact
+
+if u have any questions [email me](mailto:hello@sheheryar.xyz) or open an issue :)
+
 ---
 
-<p align="center">Built by <a href="https://sheheryar.xyz">Sheheryar</a> · <a href="https://github.com/hexa3">github.com/hexa3</a></p>
-
-<p align="center"><sub><i>Disclaimer: this README was generated by AI. I'm honestly terrible at describing my own projects (my first draft is usually just "it does the thing, trust me"), so I let a robot do the explaining.</i></sub></p>
+[home](https://sheheryar.xyz) · [all projects](https://sheheryar.xyz/projects) · [repository](https://github.com/hexa3/block_craftz)
